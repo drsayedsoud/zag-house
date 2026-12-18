@@ -46,7 +46,10 @@
     other: ['متفرقات','اخري','حاجه تانيه']
   };
 
+  var PAY_WORDS = ['اضافه','دفعه','مقدم','باقي','تصفيه','سلفه','سداد','حساب','قسط','شيك'];
+
   var FILLER = ['دفعت','دفعنا','دفع','اشتريت','شريت','شترى','عملت','حجزت','سجلت','سجل','سددت','حولت',
+                'اضافه','دفعه','مقدم','باقي','تصفيه','سلفه','سداد','قسط','شيك',
                 'قيمه','مبلغ','بمبلغ','بسعر','سعر','مصاريف','مصروف','فلوس','جنيه','ج.م','ج','تم','خلصت','من','علي','في','ب','و','ال'];
 
   function tokens(s) {
@@ -156,18 +159,57 @@
     return tok;
   }
 
+  function stem(t) {
+    var x = String(t || '');
+    x = x.replace(/ه$/, '');
+    x = x.replace(/(ات|ين|ون|ان)$/, '');
+    x = x.replace(/[يا]$/, '');
+    return x;
+  }
+
+  function lev1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (a.length < b.length) j++;
+      else { i++; j++; }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
+  }
+
+  function similarWord(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var pa = stripPrefix(a), pb = stripPrefix(b);
+    if (pa === pb) return true;
+    var sa = stem(pa), sb = stem(pb);
+    if (sa.length >= 3 && sa === sb) return true;
+    if (a.length >= 4 && b.length >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) return true;
+    if (a.length >= 5 && b.length >= 5 && lev1(a, b)) return true;
+    return false;
+  }
+
   function findCategory(work, categories) {
     var toks = tokens(work);
     var map = Object.create(null);
     Object.keys(KEYWORDS).forEach(function (id) {
       KEYWORDS[id].forEach(function (kw) { map[normalize(kw)] = id; });
     });
+    var catKeys = [];
     (categories || []).forEach(function (c) {
       if (!c || !c.name) return;
       var nm = normalize(c.name);
       if (!nm) return;
       map[nm] = c.id;
-      nm.split(' ').forEach(function (part) { if (part.length > 2) map[part] = c.id; });
+      catKeys.push({ key: nm, id: c.id });
+      nm.split(' ').forEach(function (part) {
+        if (part.length > 2) { map[part] = c.id; catKeys.push({ key: part, id: c.id }); }
+        var bare = stripPrefix(part);
+        if (bare.length > 2) { map[bare] = c.id; catKeys.push({ key: bare, id: c.id }); }
+      });
     });
     var keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
 
@@ -185,14 +227,26 @@
           }
         }
         if (hit) {
-          var score = phrase.length + n;
+          var score = phrase.length + n + 20;
           if (!best || score > best.score) {
             best = { id: hit, score: score, start: toks[i].i, end: toks[i + n - 1].j };
           }
         }
       }
     }
-    return best;
+    if (best) return best;
+
+    /* مطابقة تقريبية: جذور، همزات، تاء مربوطة، أخطاء كتابة بسيطة */
+    for (var a = 0; a < toks.length; a++) {
+      var w = stripPrefix(toks[a].t);
+      if (w.length < 3) continue;
+      for (var b = 0; b < catKeys.length; b++) {
+        if (similarWord(w, catKeys[b].key)) {
+          return { id: catKeys[b].id, score: 5, start: toks[a].i, end: toks[a].j };
+        }
+      }
+    }
+    return null;
   }
 
   function cleanNote(work) {
@@ -210,9 +264,22 @@
     return s.replace(/\s+/g, ' ').trim();
   }
 
+  function candidateName(work) {
+    var toks = tokens(work), words = [];
+    for (var i = 0; i < toks.length && words.length < 3; i++) {
+      var raw = toks[i].t;
+      if (/^\d+$/.test(raw)) continue;
+      var w = stripPrefix(raw);
+      if (w.length < 3) continue;
+      if (FILLER.indexOf(w) >= 0 || PAY_WORDS.indexOf(w) >= 0) continue;
+      words.push(w);
+    }
+    return words.join(' ');
+  }
+
   function parse(text, categories) {
     var raw = String(text || '').trim();
-    var out = { raw: raw, amount: null, categoryId: null, date: null, note: '' };
+    var out = { raw: raw, amount: null, categoryId: null, date: null, note: '', newName: '' };
     if (!raw) return out;
     var work = normalize(raw);
 
@@ -226,8 +293,36 @@
     if (c) { out.categoryId = c.id; work = blank(work, c.start, c.end); }
 
     out.note = cleanNote(work);
+    if (!out.categoryId) {
+      out.newName = candidateName(work);
+      if (out.newName && out.note) {
+        var nn = normalize(out.newName), nt = normalize(out.note);
+        if (nt === nn || nt.indexOf(nn) >= 0 || nn.indexOf(nt) >= 0) out.note = '';
+      }
+    }
     return out;
   }
 
-  global.Parser = { parse: parse, normalize: normalize, ymd: ymd, shift: shift };
+  global.Parser = {
+    parse: parse, normalize: normalize, ymd: ymd, shift: shift,
+    similarWord: similarWord, stem: stem,
+    findSimilarCategory: function (name, categories) {
+      var nm = normalize(name);
+      if (!nm) return null;
+      var toks = nm.split(' ').filter(function (t) { return t.length > 1; });
+      for (var i = 0; i < (categories || []).length; i++) {
+        var c = categories[i];
+        var cn = normalize(c.name);
+        if (!cn) continue;
+        if (cn === nm) return c;
+        var ct = cn.split(' ');
+        for (var a = 0; a < toks.length; a++) {
+          for (var b = 0; b < ct.length; b++) {
+            if (similarWord(toks[a], ct[b])) return c;
+          }
+        }
+      }
+      return null;
+    }
+  };
 })(window);
