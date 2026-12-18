@@ -126,6 +126,8 @@
     $$('#tabbar .tab').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-screen') === screen);
     });
+    var fb = $('#fabAdd');
+    if (fb) fb.hidden = (screen === 'add');
     if (screen === 'home') renderHome();
     if (screen === 'add') renderAdd();
     if (screen === 'stages') renderStages();
@@ -138,7 +140,8 @@
     $$('#tabbar .tab').forEach(function (b) {
       b.addEventListener('click', function () { go(b.getAttribute('data-screen')); });
     });
-    $('#btnShare').addEventListener('click', shareApp);
+    var fab = $('#fabAdd');
+    if (fab) fab.addEventListener('click', function () { go('add'); });
     $('#btnInstall').addEventListener('click', promptInstall);
     $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
     $('#btnStopVoice').addEventListener('click', stopVoice);
