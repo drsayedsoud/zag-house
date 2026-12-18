@@ -179,3 +179,18 @@ textarea{resize:vertical;min-height:64px;line-height:1.5}
 @keyframes wv{0%,100%{height:10px}50%{height:40px}}
 
 .foot{text-align:center;font-size:11px;color:#5c6d87;padding:14px 0 4px}
+
+/* install */
+.ico.install{width:auto;display:flex;align-items:center;gap:6px;padding:0 11px;font-size:12.5px;font-weight:900;
+  background:linear-gradient(160deg,#3d2e12,#241a08);border-color:#7a5f28;color:var(--gold2)}
+.ico.install svg{width:16px;height:16px}
+.install-banner{position:relative;display:flex;align-items:center;gap:10px;padding:12px 12px 12px 36px;border-radius:16px;
+  background:linear-gradient(160deg,#1d2f4a,#152238);border:1px solid #2f4667}
+.install-banner .ib-ic{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(229,180,90,.14);border:1px solid #6b5326;color:var(--gold2)}
+.install-banner .ib-ic svg{width:20px;height:20px}
+.install-banner .ib-txt{flex:1;min-width:0;font-size:12px;line-height:1.6;color:#cddcf0}
+.install-banner .ib-txt b{display:block;font-size:13.5px;color:#fff;margin-bottom:2px}
+.install-banner .ib-act{display:flex;align-items:center}
+.install-banner .ib-x{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--mut);font-size:13px;display:grid;place-items:center}
+.install-banner .btn.sm{padding:7px 12px;font-size:12px;white-space:nowrap}
