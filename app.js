@@ -33,6 +33,8 @@
     voice: null,
     search: { q: '', cat: '', from: '', to: '' },
     stageFilter: '',
+    revealed: false,
+    revealTimer: null,
     urls: {}
   };
 
@@ -111,9 +113,9 @@
   }
 
   function updateHead() {
-    var total = sum(state.expenses);
     var sub = $('#headSub');
-    if (total > 0) sub.textContent = 'الإجمالي ' + money(total) + ' ج.م';
+    var n = state.expenses.length;
+    if (n > 0) sub.textContent = n + ' مصروف مسجّل';
     else sub.textContent = 'كل جنيه في البيت مسجّل';
   }
 
@@ -314,18 +316,23 @@
         '<span class="dot"></span><div class="mid">' +
         '<div class="t1">' + esc(catName(e.category)) + '</div>' +
         '<div class="t2">' + arDate(e.date) + (e.note ? ' • ' + esc(e.note) : '') + '</div></div>' +
-        '<div class="amt">' + money(e.amount) + ' <small>ج.م</small></div></div>';
+        '<div class="amt">' + money(e.amount) + ' <small>ج.م</small></div>' +
+        '<span class="edit-ic" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+        '</span></div>';
     }).join('');
 
     s.innerHTML =
       installBannerHtml() +
-      '<div class="card hero">' +
-        '<div class="hero-l">إجمالي اللي اتصرف على البيت</div>' +
-        '<div class="hero-v">' + money(total) + '<span>ج.م</span></div>' +
+      '<div class="card hero" id="heroTotal">' +
+        '<div class="hero-l">إجمالي اللي اتصرف على البيت' +
+          (state.revealed ? '' : ' <span class="tap-hint">دوس تشوف</span>') + '</div>' +
+        '<div class="hero-v' + (state.revealed ? '' : ' masked') + '">' +
+          (state.revealed ? money(total) : '••••••') + '<span>ج.م</span></div>' +
         '<div class="hero-sub">' + exps.length + ' مصروف مسجّل</div>' +
         '<div class="hero-grid">' +
-          '<div><b>' + money(thisMonth) + '</b><span>' + monthLabel(mk) + '</span></div>' +
-          '<div><b>' + money(prevMonth) + '</b><span>' + monthLabel(pmk) + '</span></div>' +
+          '<div><b>' + (state.revealed ? money(thisMonth) : '••••') + '</b><span>' + monthLabel(mk) + '</span></div>' +
+          '<div><b>' + (state.revealed ? money(prevMonth) : '••••') + '</b><span>' + monthLabel(pmk) + '</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><h2>المصاريف على البنود</h2>' +
@@ -339,6 +346,8 @@
       '</div>' +
       '<div class="foot">البيانات محفوظة على التليفون • نسخة ' + VERSION + '</div>';
 
+    var hero = $('#heroTotal');
+    if (hero) hero.addEventListener('click', revealTotal);
     bindInstallBanner();
     $$('#screen-home [data-exp]').forEach(function (row) {
       row.addEventListener('click', function () { openExpense(row.getAttribute('data-exp')); });
@@ -355,6 +364,17 @@
     var lb = $('#lnkBudgets'); if (lb) lb.addEventListener('click', function () { go('settings'); });
     var la = $('#lnkAll'); if (la) la.addEventListener('click', function () { go('search'); });
     var ladd = $('#lnkAdd'); if (ladd) ladd.addEventListener('click', function () { go('add'); });
+  }
+
+  function revealTotal() {
+    state.revealed = true;
+    if (state.revealTimer) clearTimeout(state.revealTimer);
+    renderHome();
+    state.revealTimer = setTimeout(function () {
+      state.revealed = false;
+      state.revealTimer = null;
+      if (state.screen === 'home') renderHome();
+    }, 3000);
   }
 
   /* ---------- add ---------- */
@@ -743,7 +763,10 @@
       return '<div class="item" data-exp="' + e.id + '"><span class="dot"></span><div class="mid">' +
         '<div class="t1">' + esc(catName(e.category)) + '</div>' +
         '<div class="t2">' + arDate(e.date) + (e.note ? ' • ' + esc(e.note) : '') + '</div></div>' +
-        '<div class="amt">' + money(e.amount) + ' <small>ج.م</small></div></div>';
+        '<div class="amt">' + money(e.amount) + ' <small>ج.م</small></div>' +
+        '<span class="edit-ic" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+        '</span></div>';
     }).join('') + '</div>';
     $$('#qList [data-exp]').forEach(function (row) {
       row.addEventListener('click', function () { openExpense(row.getAttribute('data-exp')); });
