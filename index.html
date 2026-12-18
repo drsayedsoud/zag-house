@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0a111d"/>
+<meta name="description" content="مصاريف بيت الزقازيق — سجّل كل جنيه في البيت بالصوت أو بالكتابة"/>
+<title>مصاريف بيت الزقازيق</title>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="icon" href="/icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="/icons/icon-192.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="مصاريف البيت"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M10 21v-6h4v6"/></svg>
+    </div>
+    <div class="brand-txt">
+      <h1>مصاريف بيت الزقازيق</h1>
+      <p id="headSub">كل جنيه في البيت مسجّل</p>
+    </div>
+  </div>
+  <div class="head-actions">
+    <button id="btnInstall" class="ico" title="تثبيت التطبيق" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>
+    </button>
+    <button id="btnShare" class="ico share" title="مشاركة التطبيق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8 15.6 6.2"/><path d="M8.4 13.2 15.6 17.8"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="app">
+  <section class="screen" id="screen-home"></section>
+  <section class="screen" id="screen-add" hidden></section>
+  <section class="screen" id="screen-stages" hidden></section>
+  <section class="screen" id="screen-search" hidden></section>
+  <section class="screen" id="screen-settings" hidden></section>
+</main>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab active" data-screen="home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="tab" data-screen="add">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    <span>إضافة</span>
+  </button>
+  <button class="tab" data-screen="stages">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4.2 4 3.2 3-2.4 4 3.4"/></svg>
+    <span>المراحل</span>
+  </button>
+  <button class="tab" data-screen="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <span>البحث</span>
+  </button>
+  <button class="tab" data-screen="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 11a2 2 0 1 1 0 4z"/></svg>
+    <span>إعدادات</span>
+  </button>
+</nav>
+
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<div id="listening" class="listening" hidden>
+  <div class="lis-card">
+    <div class="lis-wave"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="lis-txt" id="lisTxt">اتكلم دلوقتي…</div>
+    <div class="lis-hint">مثال: «دفعت ٥٠٠٠ للنجار النهارده»</div>
+    <button id="btnStopVoice" class="ghost wide">خلصت الكلام</button>
+  </div>
+</div>
+
+<script src="/db.js"></script>
+<script src="/parser.js"></script>
+<script src="/xlsx.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
