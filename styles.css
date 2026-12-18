@@ -9,7 +9,7 @@ html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--txt);
   font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
-  min-height:100vh; padding-bottom:96px;
+  min-height:100vh; padding-bottom:180px;
   background-image:radial-gradient(1100px 520px at 50% -8%, rgba(229,180,90,.12), transparent 62%);
   background-repeat:no-repeat; background-attachment:fixed;
 }
@@ -194,3 +194,12 @@ textarea{resize:vertical;min-height:64px;line-height:1.5}
 .install-banner .ib-act{display:flex;align-items:center}
 .install-banner .ib-x{position:absolute;left:8px;top:8px;width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--mut);font-size:13px;display:grid;place-items:center}
 .install-banner .btn.sm{padding:7px 12px;font-size:12px;white-space:nowrap}
+
+/* floating add button */
+.fab{position:fixed;right:16px;bottom:calc(98px + env(safe-area-inset-bottom));z-index:45;
+  display:flex;align-items:center;gap:8px;padding:14px 20px;border-radius:999px;
+  background:linear-gradient(160deg,#f3ce84,#d09b3e);color:#241a06;font-weight:900;font-size:15.5px;
+  box-shadow:0 12px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35)}
+.fab svg{width:21px;height:21px}
+.fab:active{transform:scale(.96)}
+.fab span{line-height:1}
