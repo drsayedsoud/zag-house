@@ -229,6 +229,21 @@
         meta + '</div>';
     }).join('');
 
+    var months = {};
+    exps.forEach(function (e) {
+      var k = String(e.date).slice(0, 7);
+      months[k] = months[k] || { total: 0, n: 0 };
+      months[k].total += Number(e.amount) || 0;
+      months[k].n++;
+    });
+    var monthKeys = Object.keys(months).sort().reverse().slice(0, 6);
+    var monthRows = monthKeys.map(function (k) {
+      return '<div class="item" data-month="' + k + '"><span class="dot"></span><div class="mid">' +
+        '<div class="t1">' + monthLabel(k) + '</div>' +
+        '<div class="t2">' + months[k].n + ' مصروف</div></div>' +
+        '<div class="amt">' + money(months[k].total) + ' <small>ج.م</small></div></div>';
+    }).join('');
+
     var recent = exps.slice(0, 6).map(function (e) {
       return '<div class="item" data-exp="' + e.id + '">' +
         '<span class="dot"></span><div class="mid">' +
@@ -250,6 +265,7 @@
       '<div class="card"><div class="card-h"><h2>المصاريف على البنود</h2>' +
         '<button class="lnk" id="lnkBudgets">الميزانيات</button></div>' +
         (byCat.length ? bars : '<div class="empty">لسه مفيش بنود</div>') + '</div>' +
+      (monthKeys.length ? '<div class="card"><div class="card-h"><h2>بالحساب الشهري</h2></div><div class="list">' + monthRows + '</div></div>' : '') +
       '<div class="card"><div class="card-h"><h2>آخر المصاريف</h2>' +
         (exps.length ? '<button class="lnk" id="lnkAll">الكل</button>' : '') + '</div>' +
         (exps.length ? '<div class="list">' + recent + '</div>'
@@ -259,6 +275,15 @@
 
     $$('#screen-home [data-exp]').forEach(function (row) {
       row.addEventListener('click', function () { openExpense(row.getAttribute('data-exp')); });
+    });
+    $$('#screen-home [data-month]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        var k = row.getAttribute('data-month');
+        var p = k.split('-');
+        var last = new Date(+p[0], +p[1], 0).getDate();
+        state.search = { q: '', cat: '', from: k + '-01', to: k + '-' + (last < 10 ? '0' + last : last) };
+        go('search');
+      });
     });
     var lb = $('#lnkBudgets'); if (lb) lb.addEventListener('click', function () { go('settings'); });
     var la = $('#lnkAll'); if (la) la.addEventListener('click', function () { go('search'); });
@@ -565,70 +590,83 @@
   /* ---------- search ---------- */
   function renderSearch() {
     var s = $('#screen-search');
-    var opts = ['<option value="">كل البنود</option>'].concat(state.categories.map(function (c) {
-      return '<option value="' + c.id + '"' + (state.search.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
-    })).join('');
+    if (!document.getElementById('qText')) {
+      var opts = ['<option value="">كل البنود</option>'].concat(state.categories.map(function (c) {
+        return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+      })).join('');
+      s.innerHTML =
+        '<div class="card">' +
+          '<div class="card-h"><h2>دوّر في المصاريف</h2></div>' +
+          '<div class="field"><input id="qText" type="text" placeholder="كلمة في الملاحظة… مثلاً: نجار"/></div>' +
+          '<div class="grid2">' +
+            '<div class="field"><label>البند</label><select id="qCat">' + opts + '</select></div>' +
+            '<div class="field"><label>الشهر</label><input id="qMonth" type="month"/></div>' +
+          '</div>' +
+          '<div class="grid2">' +
+            '<div class="field"><label>من تاريخ</label><input id="qFrom" type="date"/></div>' +
+            '<div class="field"><label>لحد تاريخ</label><input id="qTo" type="date"/></div>' +
+          '</div>' +
+          '<button class="btn ghost sm" id="qClear">مسح الفلاتر</button>' +
+        '</div>' +
+        '<div class="card"><div class="card-h"><h2>النتيجة</h2><span id="qSum" class="hint" style="margin:0"></span></div>' +
+          '<div id="qList"></div></div>' +
+        '<div class="card"><div class="card-h"><h2>التصدير والنسخ الاحتياطي</h2></div>' +
+          '<div class="btnrow">' +
+            '<button class="btn" id="xExcel">تصدير Excel</button>' +
+            '<button class="btn" id="xBackup">نسخة احتياطية (JSON)</button>' +
+            '<button class="btn ghost" id="xRestore">استرجاع من نسخة</button>' +
+          '</div>' +
+          '<div class="hint">ملف Excel فيه كل المصاريف والإجماليات والمراحل. النسخة الاحتياطية فيها كل حاجة بالصور، وتقدر ترجّعها في أي وقت.</div>' +
+        '</div>';
 
-    s.innerHTML =
-      '<div class="card">' +
-        '<div class="card-h"><h2>دوّر في المصاريف</h2></div>' +
-        '<div class="field"><input id="qText" type="text" placeholder="كلمة في الملاحظة… مثلاً: نجار" value="' + esc(state.search.q) + '"/></div>' +
-        '<div class="grid2">' +
-          '<div class="field"><label>البند</label><select id="qCat">' + opts + '</select></div>' +
-          '<div class="field"><label>الشهر</label><input id="qMonth" type="month" value="' + esc(state.search.from.slice(0, 7)) + '"/></div>' +
-        '</div>' +
-        '<div class="grid2">' +
-          '<div class="field"><label>من تاريخ</label><input id="qFrom" type="date" value="' + esc(state.search.from) + '"/></div>' +
-          '<div class="field"><label>لحد تاريخ</label><input id="qTo" type="date" value="' + esc(state.search.to) + '"/></div>' +
-        '</div>' +
-        '<button class="btn ghost sm" id="qClear">مسح الفلاتر</button>' +
-      '</div>' +
-      '<div class="card"><div class="card-h"><h2>النتيجة</h2><span id="qSum" class="hint" style="margin:0"></span></div>' +
-        '<div id="qList"></div></div>' +
-      '<div class="card"><div class="card-h"><h2>التصدير والنسخ الاحتياطي</h2></div>' +
-        '<div class="btnrow">' +
-          '<button class="btn" id="xExcel">تصدير Excel</button>' +
-          '<button class="btn" id="xBackup">نسخة احتياطية (JSON)</button>' +
-          '<button class="btn ghost" id="xRestore">استرجاع من نسخة</button>' +
-        '</div>' +
-        '<div class="hint">ملف Excel فيه كل المصاريف والإجماليات والمراحل. النسخة الاحتياطية فيها كل حاجة بالصور، وتقدر ترجّعها في أي وقت.</div>' +
-      '</div>';
-
-    var t = null;
-    function rerender() {
-      clearTimeout(t);
-      t = setTimeout(function () {
-        state.search.q = $('#qText').value.trim();
-        state.search.cat = $('#qCat').value;
-        state.search.from = $('#qFrom').value;
-        state.search.to = $('#qTo').value;
-        renderSearch();
-      }, 260);
+      var t = null;
+      function schedule() {
+        clearTimeout(t);
+        t = setTimeout(function () {
+          state.search.q = $('#qText').value.trim();
+          state.search.cat = $('#qCat').value;
+          state.search.from = $('#qFrom').value;
+          state.search.to = $('#qTo').value;
+          updateResults();
+        }, 260);
+      }
+      $('#qText').addEventListener('input', schedule);
+      $('#qCat').addEventListener('change', schedule);
+      $('#qFrom').addEventListener('change', schedule);
+      $('#qTo').addEventListener('change', schedule);
+      $('#qMonth').addEventListener('change', function () {
+        var v = $('#qMonth').value;
+        if (v) {
+          var p = v.split('-');
+          var last = new Date(+p[0], +p[1], 0).getDate();
+          $('#qFrom').value = v + '-01';
+          $('#qTo').value = v + '-' + (last < 10 ? '0' + last : last);
+        } else { $('#qFrom').value = ''; $('#qTo').value = ''; }
+        schedule();
+      });
+      $('#qClear').addEventListener('click', function () {
+        state.search = { q: '', cat: '', from: '', to: '' };
+        $('#qText').value = ''; $('#qCat').value = ''; $('#qMonth').value = '';
+        $('#qFrom').value = ''; $('#qTo').value = '';
+        updateResults();
+      });
+      $('#xExcel').addEventListener('click', exportExcel);
+      $('#xBackup').addEventListener('click', backupJSON);
+      $('#xRestore').addEventListener('click', restoreJSON);
     }
-    $('#qText').addEventListener('input', rerender);
-    $('#qCat').addEventListener('change', rerender);
-    $('#qFrom').addEventListener('change', rerender);
-    $('#qTo').addEventListener('change', rerender);
-    $('#qMonth').addEventListener('change', function () {
-      var v = $('#qMonth').value;
-      if (v) {
-        var p = v.split('-');
-        var last = new Date(+p[0], +p[1], 0).getDate();
-        $('#qFrom').value = v + '-01';
-        $('#qTo').value = v + '-' + (last < 10 ? '0' + last : last);
-      } else { $('#qFrom').value = ''; $('#qTo').value = ''; }
-      rerender();
-    });
-    $('#qClear').addEventListener('click', function () {
-      state.search = { q: '', cat: '', from: '', to: '' };
-      renderSearch();
-    });
-    $('#xExcel').addEventListener('click', exportExcel);
-    $('#xBackup').addEventListener('click', backupJSON);
-    $('#xRestore').addEventListener('click', restoreJSON);
 
+    $('#qText').value = state.search.q;
+    $('#qCat').value = state.search.cat;
+    $('#qFrom').value = state.search.from;
+    $('#qTo').value = state.search.to;
+    $('#qMonth').value = state.search.from ? state.search.from.slice(0, 7) : '';
+    updateResults();
+  }
+
+  function updateResults() {
     var res = filtered();
     var box = $('#qList');
+    if (!box) return;
     $('#qSum').textContent = res.length + ' مصروف • ' + money(sum(res)) + ' ج.م';
     if (!res.length) {
       box.innerHTML = '<div class="empty">مفيش نتايج</div>';
