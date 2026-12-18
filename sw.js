@@ -32,16 +32,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // stale-while-revalidate: يشتغل فورًا من الكاش ويحدّث نفسه في الخلفية
   e.respondWith(
     caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
+      const net = fetch(req).then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      });
+      }).catch(() => hit);
+      return hit || net;
     })
   );
 });
