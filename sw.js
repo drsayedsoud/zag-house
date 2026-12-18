@@ -1,4 +1,4 @@
-const CACHE = 'zaghouse-v6';
+const CACHE = 'zaghouse-v7';
 const ASSETS = [
   '/', '/index.html', '/styles.css', '/app.js', '/db.js', '/parser.js', '/xlsx.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'
