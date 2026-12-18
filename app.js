@@ -327,12 +327,11 @@
       '<div class="card hero" id="heroTotal">' +
         '<div class="hero-l">إجمالي اللي اتصرف على البيت' +
           (state.revealed ? '' : ' <span class="tap-hint">دوس تشوف</span>') + '</div>' +
-        '<div class="hero-v' + (state.revealed ? '' : ' masked') + '">' +
-          (state.revealed ? money(total) : '••••••') + '<span>ج.م</span></div>' +
+        '<div class="hero-v' + (state.revealed ? '' : ' blurred') + '">' + money(total) + '<span>ج.م</span></div>' +
         '<div class="hero-sub">' + exps.length + ' مصروف مسجّل</div>' +
         '<div class="hero-grid">' +
-          '<div><b>' + (state.revealed ? money(thisMonth) : '••••') + '</b><span>' + monthLabel(mk) + '</span></div>' +
-          '<div><b>' + (state.revealed ? money(prevMonth) : '••••') + '</b><span>' + monthLabel(pmk) + '</span></div>' +
+          '<div><b class="' + (state.revealed ? '' : 'blurred-sm') + '">' + money(thisMonth) + '</b><span>' + monthLabel(mk) + '</span></div>' +
+          '<div><b class="' + (state.revealed ? '' : 'blurred-sm') + '">' + money(prevMonth) + '</b><span>' + monthLabel(pmk) + '</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="card"><div class="card-h"><h2>المصاريف على البنود</h2>' +
@@ -423,15 +422,29 @@
     if (!txt) { prev.innerHTML = ''; return; }
     var r = Parser.parse(txt, state.categories);
     if (r.amount) $('#fAmount').value = r.amount;
-    if (r.categoryId) $('#fCat').value = r.categoryId;
     if (r.date) $('#fDate').value = r.date;
     if (r.note) $('#fNote').value = r.note;
+
+    var sel = $('#fCat');
+    var oldNew = sel.querySelector('option[data-new]');
+    if (oldNew) oldNew.remove();
+    if (r.categoryId) {
+      sel.value = r.categoryId;
+    } else if (r.newName) {
+      var opt = document.createElement('option');
+      opt.value = 'new:' + r.newName;
+      opt.textContent = 'جديد: ' + r.newName;
+      opt.setAttribute('data-new', '1');
+      sel.appendChild(opt);
+      sel.value = opt.value;
+    }
 
     var pills = [];
     pills.push(r.amount
       ? '<span class="pill good">المبلغ <b>' + money(r.amount) + ' ج.م</b></span>'
       : '<span class="pill">المبلغ <b>؟</b></span>');
-    pills.push('<span class="pill">البند <b>' + esc(r.categoryId ? catName(r.categoryId) : 'اختار') + '</b></span>');
+    var catLabel = r.categoryId ? catName(r.categoryId) : (r.newName ? 'بند جديد: ' + r.newName : 'اختار');
+    pills.push('<span class="pill' + (r.categoryId ? '' : ' good') + '">البند <b>' + esc(catLabel) + '</b></span>');
     pills.push('<span class="pill">التاريخ <b>' + arDate(r.date || todayStr()) + '</b></span>');
     prev.innerHTML = pills.join('');
   }
@@ -439,10 +452,24 @@
   async function saveExpense() {
     var amount = parseFloat($('#fAmount').value || '0');
     if (!(amount > 0)) { toast('اكتب المبلغ الأول'); $('#fAmount').focus(); return; }
+    var catVal = $('#fCat').value || 'other';
+    var catId = catVal;
+    if (catVal.indexOf('new:') === 0) {
+      var nm = catVal.slice(4).trim();
+      var existing = Parser.findSimilarCategory(nm, state.categories);
+      if (existing) {
+        catId = existing.id;
+      } else {
+        var nc = { id: 'c_' + uid(), name: nm, budget: null, order: 50, fixed: false };
+        await Store.putCategory(nc);
+        state.categories = await Store.listCategories();
+        catId = nc.id;
+      }
+    }
     var exp = {
       id: uid(),
       amount: Math.round(amount * 100) / 100,
-      category: $('#fCat').value || 'other',
+      category: catId,
       date: $('#fDate').value || todayStr(),
       note: ($('#fNote').value || '').trim(),
       createdAt: Date.now()
@@ -880,7 +907,7 @@
     var s = $('#screen-settings');
     var rows = state.categories.map(function (c) {
       return '<div class="set-row">' +
-        '<span class="nm">' + esc(c.name) + '</span>' +
+        '<span class="nm" data-rename="' + c.id + '" title="تعديل الاسم">' + esc(c.name) + '</span>' +
         '<input type="number" inputmode="numeric" min="0" step="100" placeholder="بدون" value="' + (c.budget ? c.budget : '') + '" data-budget="' + c.id + '"/>' +
         (c.fixed ? '' : '<button class="x-btn" data-delcat="' + c.id + '">✕</button>') +
         '</div>';
@@ -922,6 +949,28 @@
         c.budget = v > 0 ? Math.round(v) : null;
         await Store.putCategory(c);
         toast('اتحفظت الميزانية');
+      });
+    });
+    $$('#screen-settings [data-rename]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var c = catById(el.getAttribute('data-rename'));
+        if (!c) return;
+        openModal(
+          '<h3>اسم البند</h3>' +
+          '<div class="field"><input id="rName" type="text" value="' + esc(c.name) + '"/></div>' +
+          '<div class="btnrow"><button class="btn primary" id="rSave" style="flex:1">حفظ</button>' +
+          '<button class="btn ghost" id="rCancel">إلغاء</button></div>',
+          function () {
+            $('#rCancel').addEventListener('click', closeModal);
+            $('#rSave').addEventListener('click', async function () {
+              var v = ($('#rName').value || '').trim();
+              if (!v) { toast('اكتب الاسم'); return; }
+              c.name = v;
+              await Store.putCategory(c);
+              state.categories = await Store.listCategories();
+              closeModal(); renderSettings(); toast('اتغيّر الاسم');
+            });
+          });
       });
     });
     $$('#screen-settings [data-delcat]').forEach(function (b) {
