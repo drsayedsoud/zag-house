@@ -146,19 +146,57 @@
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       state.installPrompt = e;
-      $('#btnInstall').hidden = false;
+      updateInstallUI();
     });
     window.addEventListener('appinstalled', function () {
       state.installPrompt = null;
-      $('#btnInstall').hidden = true;
+      try { localStorage.setItem('zg_ib_off', '1'); } catch (err) {}
+      updateInstallUI();
+      var b = document.getElementById('installBanner');
+      if (b) b.remove();
       toast('اتثبّت على الشاشة');
     });
-    if (isStandalone()) $('#btnInstall').hidden = true;
-    else if (!state.installPrompt) $('#btnInstall').hidden = false;
+    updateInstallUI();
   }
 
   function isStandalone() {
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function updateInstallUI() {
+    var btn = $('#btnInstall');
+    if (!btn) return;
+    btn.hidden = isStandalone();
+  }
+
+  function bannerOff() {
+    try { return localStorage.getItem('zg_ib_off') === '1'; } catch (e) { return true; }
+  }
+
+  function installBannerHtml() {
+    if (isStandalone() || bannerOff()) return '';
+    return '<div class="install-banner" id="installBanner">' +
+        '<div class="ib-ic">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 17v3h16v-3"/></svg>' +
+        '</div>' +
+        '<div class="ib-txt"><b>ثبّت التطبيق على تليفونك</b>يفتح من الشاشة الرئيسية زي أي تطبيق، ويشتغل من غير نت.</div>' +
+        '<div class="ib-act">' +
+          '<button class="btn primary sm" id="ibInstall">تثبيت</button>' +
+          '<button class="ib-x" id="ibClose" title="إخفاء">✕</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function bindInstallBanner() {
+    var b = document.getElementById('installBanner');
+    if (!b) return;
+    var go2 = document.getElementById('ibInstall');
+    if (go2) go2.addEventListener('click', promptInstall);
+    var x = document.getElementById('ibClose');
+    if (x) x.addEventListener('click', function () {
+      try { localStorage.setItem('zg_ib_off', '1'); } catch (e) {}
+      b.remove();
+    });
   }
 
   /* ---------- share / install ---------- */
@@ -173,20 +211,44 @@
   }
 
   async function promptInstall() {
+    if (isStandalone()) { toast('التطبيق متثبت خلاص على الشاشة'); return; }
     if (state.installPrompt) {
-      state.installPrompt.prompt();
-      var res = await state.installPrompt.userChoice;
-      if (res && res.outcome === 'accepted') toast('بيتثبّت…');
+      var accepted = false;
+      try {
+        state.installPrompt.prompt();
+        var res = await state.installPrompt.userChoice;
+        accepted = !!(res && res.outcome === 'accepted');
+      } catch (err) { accepted = false; }
       state.installPrompt = null;
-      return;
+      updateInstallUI();
+      if (accepted) {
+        toast('بيتثبّت…');
+        try { localStorage.setItem('zg_ib_off', '1'); } catch (e) {}
+        return;
+      }
     }
-    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    showInstallHelp();
+  }
+
+  function showInstallHelp() {
+    var ua = navigator.userAgent;
+    var ios = /iPad|iPhone|iPod/.test(ua);
+    var android = /Android/.test(ua);
+    var steps;
+    if (ios) {
+      steps = '<b>من سفاري:</b><br>1) دوس على زرار المشاركة (المربع اللي فيه سهم) تحت في النص.<br>' +
+              '2) انزل لتحت واختار «إضافة إلى الشاشة الرئيسية».<br>3) دوس «إضافة».';
+    } else if (android) {
+      steps = '<b>من كروم:</b><br>1) دوس على النقط التلاتة فوق على اليمين.<br>' +
+              '2) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».<br>3) دوس «تثبيت».<br><br>' +
+              'لو مش لاقي الخيار ده، اتأكد إنك فاتح اللينك من كروم مش من متصفح تاني.';
+    } else {
+      steps = '<b>من كروم على الكمبيوتر:</b><br>دوس على أيقونة التثبيت (شكل شاشة صغيرة) في شريط العنوان، أو من النقط التلاتة اختار «تثبيت».';
+    }
     openModal(
       '<h3>تثبيت التطبيق</h3>' +
-      (ios
-        ? '<p class="hint">من سفاري: دوس على زرار المشاركة تحت في النص، وبعدين «إضافة إلى الشاشة الرئيسية».</p>'
-        : '<p class="hint">من كروم: دوس على النقط التلاتة فوق على اليمين، وبعدين «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>') +
-      '<button class="btn primary wide" data-close="1" style="margin-top:12px">تمام</button>',
+      '<div class="hint" style="font-size:13px;line-height:2">' + steps + '</div>' +
+      '<button class="btn primary wide" data-close="1" style="margin-top:14px">تمام</button>',
       function (card) {
         card.querySelector('[data-close]').addEventListener('click', closeModal);
       });
@@ -253,6 +315,7 @@
     }).join('');
 
     s.innerHTML =
+      installBannerHtml() +
       '<div class="card hero">' +
         '<div class="hero-l">إجمالي اللي اتصرف على البيت</div>' +
         '<div class="hero-v">' + money(total) + '<span>ج.م</span></div>' +
@@ -273,6 +336,7 @@
       '</div>' +
       '<div class="foot">البيانات محفوظة على التليفون • نسخة ' + VERSION + '</div>';
 
+    bindInstallBanner();
     $$('#screen-home [data-exp]').forEach(function (row) {
       row.addEventListener('click', function () { openExpense(row.getAttribute('data-exp')); });
     });
