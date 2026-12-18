@@ -203,3 +203,12 @@ textarea{resize:vertical;min-height:64px;line-height:1.5}
 .fab svg{width:21px;height:21px}
 .fab:active{transform:scale(.96)}
 .fab span{line-height:1}
+
+/* masked total */
+.hero{cursor:pointer}
+.hero-v.masked{letter-spacing:3px;color:#b9c8de;font-weight:800}
+.tap-hint{font-size:10.5px;color:var(--gold2);background:rgba(229,180,90,.14);border:1px solid #6b5326;
+  border-radius:8px;padding:1px 7px;margin-inline-start:6px;font-weight:700;vertical-align:middle}
+.edit-ic{width:26px;height:26px;display:grid;place-items:center;color:#6f86a8;flex:0 0 26px;margin-inline-start:4px}
+.edit-ic svg{width:15px;height:15px}
+.item:active{background:rgba(255,255,255,.03);border-radius:10px}
